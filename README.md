@@ -20,8 +20,8 @@ Try “Spicy veg under ₹300”, then “make it two”, and confirm the previe
 Get a fresh test user and bearer token:
 
 ~~~sh
-curl -s http://localhost:3000/api/eval/token \\
-  -H 'Content-Type: application/json' \\
+curl -s http://localhost:3000/api/eval/token \
+  -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ~~~
 
@@ -97,3 +97,14 @@ docker run --rm -p 3000:3000 -v twiggy-data:/app/var twiggy-genie
 For an HTTPS deployment set COOKIE_SECURE=true and TRUST_PROXY=true only behind a trusted reverse proxy. ALLOWED_ORIGINS is a comma separated list of additional browser origins. The eval token endpoint is enabled for the required test contract and rate limited; set DISABLE_EVAL_TOKEN=true to disable it in a private production deployment. Guest creation in the web app uses this endpoint. Configure backups and TLS at the hosting layer.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the trust boundaries and state transitions.
+
+## Publish the repository
+
+After signing in to GitHub CLI, run from this directory:
+
+~~~sh
+gh auth login
+gh repo create twiggy-genie-ai-engineer-build --public --source . --remote origin --push
+~~~
+
+This creates a public repository from the local commit. Connect that repository to Render to deploy the blueprint.
