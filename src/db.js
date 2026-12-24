@@ -1,4 +1,3 @@
-import { DatabaseSync } from 'node:sqlite';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -44,7 +43,7 @@ const schema = [
 
 // A common asynchronous interface keeps transaction boundaries identical on both databases.
 class Store {
-  constructor(sqlitePath, url) {
+  constructor(sqlitePath, url, DatabaseSync) {
     this.context = new AsyncLocalStorage();
     this.tail = Promise.resolve();
     if (url) {
@@ -108,9 +107,14 @@ export const transaction = (db, fn) => db.transaction(fn);
 
 export async function openDb(path = process.env.TWIGGY_DB || resolve(root, 'var/twiggy.sqlite')) {
   const url = path === ':memory:' ? undefined : (process.env.DATABASE_URL || process.env.POSTGRES_URL);
-  if (process.env.VERCEL && !url && path !== ':memory:') throw new Error('Set DATABASE_URL to a Postgres connection string on Vercel.');
-  const db=new Store(path,url);
-  await db.transaction(async()=>{
+  if (process.env.VERCEL && !url && path !== ':memory:') {
+    const error=new Error('Set DATABASE_URL to a Postgres connection string in Vercel project settings, then redeploy.');
+    error.code='DATABASE_NOT_CONFIGURED';
+    throw error;
+  }
+  const DatabaseSync=url ? undefined : (await import('node:sqlite')).DatabaseSync;
+  const db=new Store(path,url,DatabaseSync);
+  try { await db.transaction(async()=>{
     for (const sql of schema) await db.prepare(sql).run();
     const seeded=await db.prepare('SELECT id FROM restaurants LIMIT 1').get();
     if (seeded) return;
@@ -124,6 +128,9 @@ export async function openDb(path = process.env.TWIGGY_DB || resolve(root, 'var/
         await db.prepare('INSERT INTO '+table+'('+columns.join(',')+') VALUES '+values+' ON CONFLICT(id) DO NOTHING').run(...batch.flat());
       }
     }
-  });
+  }); } catch(error) {
+    await db.close().catch(()=>{});
+    throw error;
+  }
   return db;
 }

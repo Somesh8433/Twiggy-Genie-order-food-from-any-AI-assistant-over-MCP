@@ -2,7 +2,6 @@ import express from 'express';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { readFileSync } from 'node:fs';
 import { openDb, root, id, hash } from './db.js';
 import { Commerce, Fault } from './commerce.js';
 import { makeMcp, definitions } from './mcp.js';
@@ -149,8 +148,6 @@ export async function createApp({dbPath,model=true,fast=false}={}) {
       res.end();
     }
   }));
-  const homePage=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-  app.get('/',(_req,res)=>res.type('html').send(homePage));
   app.use(express.static(resolve(root,'public')));
   app.use((err,_req,res,_next)=>{
     if (res.headersSent) return res.end();
@@ -160,8 +157,32 @@ export async function createApp({dbPath,model=true,fast=false}={}) {
   });
   return {app,db,commerce:c};
 }
-// Vercel serves the exported Express application as a Node.js function.
-export default process.env.VERCEL ? (await createApp()).app : undefined;
+// Keep the function export available even when database initialization fails.
+function createVercelApp() {
+  const gateway=express();
+  let application;
+  gateway.disable('x-powered-by');
+  gateway.use(async(req,res,next)=>{
+    try {
+      if (!application) application=createApp().then(result=>result.app).catch(error=>{
+        application=undefined;
+        throw error;
+      });
+      const app=await application;
+      return app(req,res,next);
+    } catch(error) {
+      const missing=error.code==='DATABASE_NOT_CONFIGURED';
+      console.error('Twiggy startup failed', {code:error.code || 'STARTUP_FAILED',name:error.name});
+      return res.status(503).json({
+        ok:false,
+        error:missing?'DATABASE_NOT_CONFIGURED':'STARTUP_FAILED',
+        message:missing?error.message:'Check the Vercel function logs and Postgres connection settings.'
+      });
+    }
+  });
+  return gateway;
+}
+export default process.env.VERCEL ? createVercelApp() : undefined;
 if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
   const {app}=await createApp();
   app.listen(Number(process.env.PORT || 3000),'0.0.0.0',()=>console.log('Twiggy Genie listening on port '+(process.env.PORT || 3000)));
