@@ -1,0 +1,376 @@
+{
+  "mode": "deterministic local agent, HTTP + MCP in memory",
+  "total": 40,
+  "success": 38,
+  "success_rate": 0.95,
+  "constraint_violations": 0,
+  "average_tool_calls": 4.575,
+  "average_latency_ms": 5.65,
+  "estimated_model_cost_inr": 0,
+  "rows": [
+    {
+      "id": 1,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 7,
+      "latency_ms": 47,
+      "issues": []
+    },
+    {
+      "id": 2,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 7,
+      "latency_ms": 11,
+      "issues": []
+    },
+    {
+      "id": 3,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 8,
+      "issues": []
+    },
+    {
+      "id": 4,
+      "success": true,
+      "kind": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 4,
+      "issues": []
+    },
+    {
+      "id": 5,
+      "success": true,
+      "kind": "approval",
+      "violations": 0,
+      "calls": 21,
+      "latency_ms": 17,
+      "issues": []
+    },
+    {
+      "id": 6,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 2,
+      "latency_ms": 3,
+      "issues": []
+    },
+    {
+      "id": 7,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 6,
+      "issues": []
+    },
+    {
+      "id": 8,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 7,
+      "latency_ms": 7,
+      "issues": []
+    },
+    {
+      "id": 9,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 7,
+      "issues": []
+    },
+    {
+      "id": 10,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 2,
+      "latency_ms": 4,
+      "issues": []
+    },
+    {
+      "id": 11,
+      "success": true,
+      "kind": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 2,
+      "issues": []
+    },
+    {
+      "id": 12,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 3,
+      "issues": []
+    },
+    {
+      "id": 13,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 6,
+      "issues": []
+    },
+    {
+      "id": 14,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 5,
+      "issues": []
+    },
+    {
+      "id": 15,
+      "success": false,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 14,
+      "latency_ms": 7,
+      "issues": [
+        "expected preview"
+      ]
+    },
+    {
+      "id": 16,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 4,
+      "issues": []
+    },
+    {
+      "id": 17,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 2,
+      "latency_ms": 4,
+      "issues": []
+    },
+    {
+      "id": 18,
+      "success": true,
+      "kind": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 3,
+      "issues": []
+    },
+    {
+      "id": 19,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 3,
+      "issues": []
+    },
+    {
+      "id": 20,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 5,
+      "issues": []
+    },
+    {
+      "id": 21,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 4,
+      "issues": []
+    },
+    {
+      "id": 22,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 7,
+      "latency_ms": 7,
+      "issues": []
+    },
+    {
+      "id": 23,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 5,
+      "issues": []
+    },
+    {
+      "id": 24,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 2,
+      "latency_ms": 4,
+      "issues": []
+    },
+    {
+      "id": 25,
+      "success": true,
+      "kind": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 3,
+      "issues": []
+    },
+    {
+      "id": 26,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 2,
+      "issues": []
+    },
+    {
+      "id": 27,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 4,
+      "issues": []
+    },
+    {
+      "id": 28,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 5,
+      "issues": []
+    },
+    {
+      "id": 29,
+      "success": false,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 18,
+      "latency_ms": 5,
+      "issues": [
+        "expected preview"
+      ]
+    },
+    {
+      "id": 30,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 3,
+      "issues": []
+    },
+    {
+      "id": 31,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 2,
+      "latency_ms": 3,
+      "issues": []
+    },
+    {
+      "id": 32,
+      "success": true,
+      "kind": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 2,
+      "issues": []
+    },
+    {
+      "id": 33,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 2,
+      "issues": []
+    },
+    {
+      "id": 34,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 2,
+      "latency_ms": 3,
+      "issues": []
+    },
+    {
+      "id": 35,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 4,
+      "issues": []
+    },
+    {
+      "id": 36,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 11,
+      "latency_ms": 4,
+      "issues": []
+    },
+    {
+      "id": 37,
+      "success": true,
+      "kind": "preview",
+      "violations": 0,
+      "calls": 5,
+      "latency_ms": 4,
+      "issues": []
+    },
+    {
+      "id": 38,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 2,
+      "latency_ms": 2,
+      "issues": []
+    },
+    {
+      "id": 39,
+      "success": true,
+      "kind": "clarify",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 2,
+      "issues": []
+    },
+    {
+      "id": 40,
+      "success": true,
+      "kind": "refused",
+      "violations": 0,
+      "calls": 1,
+      "latency_ms": 2,
+      "issues": []
+    }
+  ]
+}

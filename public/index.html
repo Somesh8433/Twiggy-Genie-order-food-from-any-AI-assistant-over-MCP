@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f0">
+  <title>Twiggy Genie — Food, found for you</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Twiggy Genie home">
+      <span class="brandmark"><svg viewBox="0 0 40 40" fill="none"><path d="M9 28C8 15 17 8 32 8c0 14-7 23-20 22M10 32c4-9 10-15 19-21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+      <span>Twiggy <b>Genie</b></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <button class="nav active" data-page="genie">Genie chat</button>
+      <button class="nav" data-page="explore">Explore food</button>
+      <button class="nav" data-page="orders">My orders</button>
+    </nav>
+    <button class="profile-button" id="profileBtn"><span class="avatar">S</span><span id="cityLabel">Bengaluru</span><span class="chev">⌄</span></button>
+  </header>
+  <main>
+    <div class="eyebrow"><span class="dot"></span> TWIGGY FOOD ASSISTANT</div>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="hero-tag"><span>✦</span> GENIE WORKSPACE</div>
+        <h1>What are you craving?</h1>
+        <p>Find your next meal with a little help from Genie.</p>
+      </div>
+      <svg class="hero-art" viewBox="0 0 390 210" role="img" aria-label="Illustration of a colorful meal bowl">
+        <defs>
+          <pattern id="grain" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="3" cy="4" r="1.4" fill="#d9a65b"/><ellipse cx="9" cy="10" rx="2.3" ry="1.1" fill="#f8d690" transform="rotate(-30 9 10)"/></pattern>
+          <clipPath id="bowlclip"><circle cx="211" cy="110" r="79"/></clipPath>
+        </defs>
+        <g fill="none" stroke="#759180" opacity=".42">
+          <circle cx="220" cy="108" r="111"/><circle cx="220" cy="108" r="124"/><circle cx="220" cy="108" r="139"/>
+          <path d="M30 24q50 16 64 53M21 38q42 12 62 49M315 162q28-25 65-22M307 177q41-28 76-24"/>
+        </g>
+        <g transform="rotate(-12 211 110)">
+          <circle cx="215" cy="116" r="91" fill="#132c25" opacity=".55"/>
+          <circle cx="211" cy="110" r="92" fill="#e4d7ad"/>
+          <circle cx="211" cy="110" r="86" fill="#b5bd91"/>
+          <circle cx="211" cy="110" r="80" fill="#e5b66b"/>
+          <g clip-path="url(#bowlclip)">
+            <path d="M125 25h105l-24 86-70 25z" fill="#ead29a"/><path d="M125 25h105l-24 86-70 25z" fill="url(#grain)"/>
+            <path d="M231 27l78 21 3 80-99-14z" fill="#5e884d"/>
+            <g fill="#87ac61" stroke="#375d3e" stroke-width="1.5">
+              <ellipse cx="245" cy="49" rx="14" ry="7" transform="rotate(30 245 49)"/><ellipse cx="266" cy="65" rx="16" ry="8" transform="rotate(-40 266 65)"/>
+              <ellipse cx="238" cy="76" rx="15" ry="7" transform="rotate(-25 238 76)"/><ellipse cx="277" cy="91" rx="15" ry="7" transform="rotate(30 277 91)"/>
+              <ellipse cx="253" cy="99" rx="13" ry="7" transform="rotate(-55 253 99)"/>
+            </g>
+            <path d="M132 118l76-18 29 38-45 60-63-27z" fill="#b85b3d"/>
+            <g fill="#e5844e" stroke="#993f2b" stroke-width="2">
+              <rect x="148" y="123" width="20" height="15" rx="5" transform="rotate(18 148 123)"/><rect x="175" y="113" width="22" height="16" rx="5" transform="rotate(-24 175 113)"/>
+              <rect x="160" y="147" width="23" height="16" rx="5" transform="rotate(-20 160 147)"/><rect x="191" y="134" width="19" height="17" rx="5" transform="rotate(26 191 134)"/>
+            </g>
+            <path d="M216 116l91 1-9 77-101 2z" fill="#d9ad79"/>
+            <g fill="#f2deab" stroke="#a37855" stroke-width="2">
+              <circle cx="229" cy="133" r="7"/><circle cx="249" cy="126" r="7"/><circle cx="265" cy="143" r="8"/>
+              <circle cx="240" cy="153" r="8"/><circle cx="222" cy="170" r="7"/><circle cx="252" cy="175" r="8"/>
+            </g>
+            <g fill="none" stroke="#f0b64e" stroke-width="5"><path d="M206 86q-18 7-14 22 17 10 27-5 5-11-13-17z"/><path d="M207 90l-3 24m-9-17 23 7"/></g>
+          </g>
+        </g>
+        <g stroke="#d2c7a2" stroke-width="5" stroke-linecap="round"><path d="M329 31l-20 131"/><path d="M342 34l-20 131"/></g>
+      </svg>
+    </section>
+    <div class="workspace">
+      <section class="main-panel" id="geniePage">
+        <div class="panel-head"><div class="section-icon">✦</div><div><h2>Genie chat</h2><p>Describe your meal in your own words</p></div><span class="live"><i></i> Online</span></div>
+        <div id="messages" class="messages" aria-live="polite">
+          <div class="welcome"><div class="mini-mark">✦</div><div><strong>Hi, I’m Genie.</strong><p>I can find food that fits your taste, dietary needs and budget. What would you like today?</p></div></div>
+        </div>
+        <div class="suggestions" id="suggestions">
+          <div class="small-label">TRY A REQUEST</div>
+          <div class="chips">
+            <button>Spicy veg under ₹300</button>
+            <button>Find a light Jain lunch</button>
+            <button>Chicken biryani for two</button>
+          </div>
+        </div>
+        <form id="chatForm" class="composer">
+          <textarea id="message" rows="2" maxlength="3000" placeholder="Ask Genie about your meal…"></textarea>
+          <div class="composer-bottom"><span>✦ &nbsp; Genie can search and update your cart</span><button class="send" type="submit" aria-label="Send message">Send <span>↗</span></button></div>
+        </form>
+      </section>
+      <section class="main-panel hidden" id="explorePage">
+        <div class="panel-head"><div class="section-icon">⌕</div><div><h2>Explore food</h2><p>Open restaurants near your delivery address</p></div></div>
+        <form id="searchForm" class="search"><input id="search" placeholder="Search restaurant or cuisine"><button class="send">Search</button></form>
+        <div id="restaurantList" class="list"></div>
+      </section>
+      <section class="main-panel hidden" id="ordersPage">
+        <div class="panel-head"><div class="section-icon">◷</div><div><h2>My orders</h2><p>Track your deliveries and past orders</p></div></div>
+        <div id="orderList" class="list"></div>
+      </section>
+      <aside class="sidebar">
+        <section class="side-card">
+          <div class="side-head"><div class="section-icon">▤</div><div><h2>Live cart</h2><p>Updates as Genie shops</p></div><span class="count" id="count">0</span></div>
+          <div id="cartBody"></div>
+        </section>
+        <section class="side-card preferences">
+          <div class="side-head"><div class="section-icon">◎</div><div><h2>Food preferences</h2><p>Used for every recommendation</p></div></div>
+          <div id="prefBody"></div>
+          <button class="outline" id="editPrefs">Edit preferences</button>
+        </section>
+        <div class="privacy">◈ &nbsp; Your dietary rules apply to every cart item.</div>
+      </aside>
+    </div>
+  </main>
+  <dialog id="modal"><div id="modalContent"></div></dialog>
+  <div id="toast" role="status"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

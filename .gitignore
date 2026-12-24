@@ -1,0 +1,5 @@
+node_modules/
+*.sqlite*
+.env
+/eval-results.json
+.DS_Store
