@@ -9,14 +9,14 @@ flowchart LR
   Remote --> Tools
   API --> Commerce[Commerce domain]
   Tools --> Commerce
-  Commerce --> DB[(SQLite WAL)]
+  Commerce --> DB[(Postgres or SQLite)]
 ~~~
 
 The HTTP routes and MCP tools call the same commerce methods. Genie connects an MCP SDK client to the same registry over an in-memory transport. Remote clients use the stateless Streamable HTTP transport. The authenticated user is bound to the server instance, never supplied as a tool argument.
 
 ## Identity and storage
 
-Passwords are salted with scrypt. Random session tokens are stored as SHA-256 hashes and expire after 30 days. Browser sessions use HTTP-only, SameSite=Lax cookies; remote clients use bearer tokens. Each cart, confirmation and order is scoped to the authenticated user. SQLite foreign keys and transactions protect writes. The service is designed for one instance with a persistent volume.
+Passwords are salted with scrypt. Random session tokens are stored as SHA-256 hashes and expire after 30 days. Browser sessions use HTTP-only, SameSite=Lax cookies; remote clients use bearer tokens. Each cart, confirmation and order is scoped to the authenticated user. Postgres transactions use a transaction advisory lock to serialize commerce mutations across Vercel instances. Local SQLite uses a persistent file and write transactions.
 
 The catalogue is seeded from the supplied JSON, preserving restaurant and dish IDs. Restaurant descriptions are untrusted text. The deterministic planner never interprets them; model tool responses omit descriptions. Data cannot change authentication, addresses, confirmation state or diet rules.
 
@@ -47,4 +47,4 @@ The simulator derives status from elapsed time since creation: accepted at 5 sec
 
 ## Operational limits
 
-The eval endpoint intentionally creates users without passwords for the test contract. It is rate limited but should be disabled when the test contract is not needed. Sessions and chat state are persistent. A single process serializes concurrent chat turns per user; the SQLite transaction protects confirmation consumption across requests. For a multi-instance deployment, replace SQLite and the in-process turn lock with shared transactional storage and distributed coordination.
+The eval endpoint intentionally creates users without passwords for the test contract. It is rate limited but should be disabled when the test contract is not needed. Sessions, chat state, rate limits and chat locks are stored in the database. Chat locks expire after three minutes if a function stops before releasing its lock. Postgres is the shared store for Vercel deployments.

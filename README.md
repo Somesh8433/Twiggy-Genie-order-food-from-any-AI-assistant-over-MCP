@@ -85,6 +85,19 @@ An early run failed on menus containing spice level 0 because the MCP output sch
 
 ## Deployment
 
+### Vercel
+
+1. Import this GitHub repository into Vercel. Use the repository root and the Express preset. Select Node.js 22.
+2. In the Vercel Marketplace, connect a Neon Postgres database to the project. Set DATABASE_URL to its pooled connection string if the integration does not add it automatically. POSTGRES_URL is also supported.
+3. Add the database variable to each environment you intend to deploy. Separate preview and production databases are recommended.
+4. Deploy. The first invocation creates the tables and seeds the catalogue. Open /health, then visit / to try Genie. The MCP endpoint is /mcp.
+
+Vercel requires Postgres. Local development continues to use SQLite when no database URL is set. Set LLM_API_KEY, LLM_MODEL and optionally LLM_BASE_URL in Vercel to enable model tool calling. Without them, the deterministic planner is available.
+
+For CLI deployment, link the project with `npx vercel`, add the database environment variable in the project settings, and deploy with `npx vercel --prod`. Use the production URL for external MCP clients if preview protection is enabled.
+
+### Render or Docker
+
 The included Render blueprint provisions a Node web service and persistent disk. Connect the public repository in Render and apply render.yaml. The service exposes /health, / and /mcp. Set LLM_API_KEY and LLM_MODEL as secrets if desired. A persistent disk is required for SQLite; do not scale this deployment to multiple replicas. Render disk plans may incur charges.
 
 Alternatively build and run the container with a persistent volume:

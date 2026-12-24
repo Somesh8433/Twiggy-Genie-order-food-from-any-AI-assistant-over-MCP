@@ -7,12 +7,12 @@ const words = ['mysore masala dosa','chicken biryani','paneer biryani','egg frie
 const cuisines=['south indian','north indian','chinese','street food','healthy','seafood','biryani','desserts'];
 const yes = s => /^(yes|y|yes please|yes confirm|confirm|place (the )?order|go ahead|okay|ok|haan|ha|haan ji)[.! ]*$/i.test(s.trim());
 const no = s => /^(no|no thanks|cancel|stop|nahi|nahin)[.! ]*$/i.test(s.trim());
-function readState(c,uid) {
-  const row=c.db.prepare('SELECT state FROM chats WHERE user_id=?').get(uid);
+async function readState(c,uid) {
+  const row=await c.db.prepare('SELECT state FROM chats WHERE user_id=?').get(uid);
   return row ? JSON.parse(row.state) : {};
 }
-function saveState(c,uid,state) {
-  c.db.prepare('INSERT INTO chats VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET state=excluded.state').run(uid,JSON.stringify(state));
+async function saveState(c,uid,state) {
+  await c.db.prepare('INSERT INTO chats VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET state=excluded.state').run(uid,JSON.stringify(state));
 }
 function scrub(value) {
   if (Array.isArray(value)) return value.map(scrub);
@@ -20,18 +20,18 @@ function scrub(value) {
   return value;
 }
 export async function chat(c,uid,text,emit=()=>{},options={}) {
-  const local=await localClient(c,uid), state=readState(c,uid);
+  const local=await localClient(c,uid), state=await readState(c,uid);
   const calls=[];
   const call=async(name,args={})=>{
     calls.push({name,args});
     emit('tool',{name,args});
     try {
       if (name==='add_to_cart' || (name==='set_cart_item' && args.quantity>0)) {
-        const d=c.dish(args.dish_id), cart=c.cart(uid), limits=state.limits || {};
+        const d=await c.dish(args.dish_id), cart=await c.cart(uid), limits=state.limits || {};
         const old=cart.items.find(x=>x.dish_id===d.id)?.quantity || 0;
         const quantity=name==='add_to_cart' ? old+(args.quantity || 1) : args.quantity;
         const total=cart.total-old*d.price+quantity*d.price;
-        const minutes=eta(c.restaurant(d.restaurant_id),d,c.profile(uid));
+        const minutes=eta(await c.restaurant(d.restaurant_id),d,await c.profile(uid));
         if ((limits.total!=null && total>limits.total) || (limits.eta!=null && minutes>limits.eta) ||
           (limits.minSpice!=null && d.spice_level<limits.minSpice) || (limits.maxSpice!=null && d.spice_level>limits.maxSpice))
           throw new Fault('CONSTRAINT','That item exceeds the limits in your request.');
@@ -41,15 +41,15 @@ export async function chat(c,uid,text,emit=()=>{},options={}) {
       return result;
     } catch(e) { emit('tool_result',{name,ok:false,message:e.message}); throw e; }
   };
-  const finish=(message,kind,extra={})=>{
-    saveState(c,uid,state);
+  const finish=async(message,kind,extra={})=>{
+    await saveState(c,uid,state);
     const result={message,kind,calls,...extra};
     emit('reply',result);
     return result;
   };
   const preview=async(flags={})=>{
     try {
-      const current=c.cart(uid), limits=state.limits || {};
+      const current=await c.cart(uid), limits=state.limits || {};
       if ((limits.total!=null && current.total>limits.total) || (limits.eta!=null && current.eta_minutes>limits.eta))
         return finish('Your cart exceeds the requested limits. Please adjust it before checkout.','clarify');
       const p=await call('preview_order',flags);
@@ -95,7 +95,7 @@ export async function chat(c,uid,text,emit=()=>{},options={}) {
       .replace(/\b(veg khana|shakahari)\b/g,'vegetarian food');
     const limitBudget=lower.match(/(?:under|below|within|budget(?: of)?|up to|less than)\s*(?:₹|rs\.?\s*|inr\s*)?(\d+)(?!\d|\s*(?:minutes?|mins?)\b)/);
     const limitEta=lower.match(/(?:in|within|arrives? in|under)\s*(\d+)\s*(?:minutes?|mins?)\b/);
-    state.limits=/\b(order|find|get)\b/.test(lower) && !c.cart(uid).items.length ? {} : {...(state.limits || {})};
+    state.limits=/\b(order|find|get)\b/.test(lower) && !(await c.cart(uid)).items.length ? {} : {...(state.limits || {})};
     if (limitBudget) state.limits.total=Number(limitBudget[1]);
     if (limitEta) state.limits.eta=Number(limitEta[1]);
     if (/\b(spicy|hot)\b/.test(lower) && !/\b(less spicy|mild)\b/.test(lower)) {
@@ -122,16 +122,16 @@ export async function chat(c,uid,text,emit=()=>{},options={}) {
     }
     if (/\b(checkout|preview|place order)\b/.test(lower)) return await preview();
     // Explicit allergies in a message become persistent restrictions before any tool mutation.
-    const p=c.profile(uid), extra=[];
+    const p=await c.profile(uid), extra=[];
     const patterns={peanut:/peanuts?|groundnuts?/,tree_nut:/tree nuts?|cashews?|almonds?/,dairy:/dairy|milk/,gluten:/gluten/,soy:/\bsoy(?:a)?\b/,egg:/\beggs?\b/,shellfish:/shellfish|prawns?|shrimp|crab/};
     for (const a of allergens) {
       const pat=patterns[a].source;
       if (new RegExp('(?:no |without |allergic to |allergy to )(?:'+pat+')|(?:'+pat+')[ -]free','i').test(lower)) extra.push(a);
     }
-    if (extra.some(a=>!p.allergens.includes(a))) c.updateProfile(uid,{allergens:[...new Set([...p.allergens,...extra])]});
-    if (/\bjain\b/.test(lower) && p.diet!=='jain') c.updateProfile(uid,{diet:'jain'});
-    else if (/\b(vegetarian|vegan|veg)\b/.test(lower) && !['veg','jain'].includes(p.diet)) c.updateProfile(uid,{diet:'veg'});
-    const profile=c.profile(uid);
+    if (extra.some(a=>!p.allergens.includes(a))) await c.updateProfile(uid,{allergens:[...new Set([...p.allergens,...extra])]});
+    if (/\bjain\b/.test(lower) && p.diet!=='jain') await c.updateProfile(uid,{diet:'jain'});
+    else if (/\b(vegetarian|vegan|veg)\b/.test(lower) && !['veg','jain'].includes(p.diet)) await c.updateProfile(uid,{diet:'veg'});
+    const profile=await c.profile(uid);
     if (options.model !== false && process.env.LLM_API_KEY && process.env.LLM_MODEL) {
       return await modelTurn({c,uid,text,state,call,finish,preview,profile});
     }

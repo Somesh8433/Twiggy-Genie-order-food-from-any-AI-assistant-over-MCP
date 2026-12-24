@@ -2,7 +2,8 @@ import express from 'express';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { openDb, root } from './db.js';
+import { readFileSync } from 'node:fs';
+import { openDb, root, id, hash } from './db.js';
 import { Commerce, Fault } from './commerce.js';
 import { makeMcp, definitions } from './mcp.js';
 import { chat } from './agent.js';
@@ -11,11 +12,12 @@ const cookieToken=req=>req.headers.cookie?.split(';').map(x=>x.trim()).find(x=>x
 const bearer=req=>/^Bearer (.+)$/i.exec(req.headers.authorization || '')?.[1];
 const asyncRoute=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 function cookie(res,token) {
-  res.cookie('twiggy_session',token,{httpOnly:true,sameSite:'lax',secure:process.env.COOKIE_SECURE==='true',maxAge:30*86400000,path:'/'});
+  res.cookie('twiggy_session',token,{httpOnly:true,sameSite:'lax',secure:process.env.COOKIE_SECURE==='true' || Boolean(process.env.VERCEL),maxAge:30*86400000,path:'/'});
 }
-export function createApp({dbPath,model=true,fast=false}={}) {
-  const db=openDb(dbPath), c=new Commerce(db), app=express();
-  if (process.env.TRUST_PROXY==='true') app.set('trust proxy',1);
+export async function createApp({dbPath,model=true,fast=false}={}) {
+  const db=await openDb(dbPath), c=new Commerce(db), app=express();
+  await c.catalogue();
+  if (process.env.TRUST_PROXY==='true' || process.env.VERCEL) app.set('trust proxy',1);
   app.disable('x-powered-by');
   app.use((req,res,next)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -39,53 +41,51 @@ export function createApp({dbPath,model=true,fast=false}={}) {
     next();
   });
   app.use(express.json({limit:'64kb'}));
-  const auth=(req,res,next)=>{
-    try { req.uid=c.authenticate(req.path==='/mcp'?bearer(req):(bearer(req) || cookieToken(req))); next(); }
-    catch(e) { next(e); }
-  };
-  const attempts=new Map();
-  const rate=(max)=>(req,res,next)=>{
-    const key=req.ip+' '+req.path, now=Date.now(), row=attempts.get(key);
-    if (!row || now-row.start>60000) attempts.set(key,{start:now,n:1});
-    else if (++row.n>max) return res.status(429).json({error:'RATE_LIMIT',message:'Try again in a minute.'});
-    if (attempts.size>10000) for (const [k,v] of attempts) if (now-v.start>60000) attempts.delete(k);
-    next();
-  };
-  app.get('/health',(_req,res)=>res.json({ok:true}));
-  app.post('/api/eval/token',rate(600),(req,res)=>{
-    if (process.env.DISABLE_EVAL_TOKEN==='true') throw new Fault('DISABLED','Evaluation tokens are disabled.',403);
-    const {token}=c.createUser(req.body || {});
-    res.json({token});
+  const auth=asyncRoute(async(req,res,next)=>{
+    req.uid=await c.authenticate(req.path==='/mcp'?bearer(req):(bearer(req) || cookieToken(req))); next();
   });
-  app.post('/api/auth/signup',rate(25),(req,res)=>{
+  const rate=(max)=>asyncRoute(async(req,res,next)=>{
+    const now=Date.now(), expires=(Math.floor(now/60000)+1)*60000;
+    const key=hash(req.ip+' '+req.path+' '+expires);
+    const row=await db.prepare('INSERT INTO rate_limits(key,count,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=rate_limits.count+1 RETURNING count').get(key,expires);
+    if (row.count>max) return res.status(429).json({error:'RATE_LIMIT',message:'Try again in a minute.'});
+    if (Math.random()<0.01) await db.prepare('DELETE FROM rate_limits WHERE expires<?').run(now);
+    next();
+  });
+  app.get('/health',(_req,res)=>res.json({ok:true}));
+  app.post('/api/eval/token',rate(600),asyncRoute(async(req,res)=>{
+    if (process.env.DISABLE_EVAL_TOKEN==='true') throw new Fault('DISABLED','Evaluation tokens are disabled.',403);
+    const {token}=await c.createUser(req.body || {});
+    res.json({token});
+  }));
+  app.post('/api/auth/signup',rate(25),asyncRoute(async(req,res)=>{
     const {email,password,profile}=req.body || {};
     const normalized=String(email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) || normalized.length>254 ||
       typeof password!=='string' || password.length<10 || password.length>128)
       throw new Fault('INPUT','Use a valid email and a password of 10–128 characters.');
-    const result=c.createUser(profile,normalized,password);
+    const result=await c.createUser(profile,normalized,password);
     cookie(res,result.token); res.status(201).json({profile:result.profile});
-  });
-  app.post('/api/auth/login',rate(25),(req,res)=>{
+  }));
+  app.post('/api/auth/login',rate(25),asyncRoute(async(req,res)=>{
     const {email,password}=req.body || {};
     if (typeof password!=='string' || password.length>128) throw new Fault('AUTH','Invalid email or password.',401);
-    const result=c.login(String(email || '').trim().toLowerCase(),password);
+    const result=await c.login(String(email || '').trim().toLowerCase(),password);
     cookie(res,result.token); res.json({profile:result.profile});
-  });
-  app.post('/api/auth/logout',auth,(req,res)=>{
+  }));
+  app.post('/api/auth/logout',auth,asyncRoute(async(req,res)=>{
     const token=bearer(req) || cookieToken(req);
     if (token) {
-      const {hash}=dbHelpers;
-      db.prepare('DELETE FROM sessions WHERE token_hash=?').run(hash(token));
+      await db.prepare('DELETE FROM sessions WHERE token_hash=?').run(hash(token));
     }
     res.clearCookie('twiggy_session',{path:'/'}); res.json({ok:true});
-  });
-  app.get('/api/profile',auth,(req,res)=>res.json(c.profile(req.uid)));
-  app.put('/api/profile',auth,(req,res)=>res.json(c.updateProfile(req.uid,req.body || {})));
-  const api=(name,params=req=>req.body || ({}))=>(req,res)=>{
+  }));
+  app.get('/api/profile',auth,asyncRoute(async(req,res)=>res.json(await c.profile(req.uid))));
+  app.put('/api/profile',auth,asyncRoute(async(req,res)=>res.json(await c.updateProfile(req.uid,req.body || {}))));
+  const api=(name,params=req=>req.body || ({}))=>asyncRoute(async(req,res)=>{
     const d=definitions(c,req.uid)[name];
-    res.json(d.run(d.input.parse(params(req))));
-  };
+    res.json(await d.run(d.input.parse(params(req))));
+  });
   const query=req=>{
     const q={...req.query};
     for (const k of ['max_price','min_rating','min_spice','max_spice','max_eta_minutes','limit']) if (q[k]!=null) q[k]=Number(q[k]);
@@ -100,21 +100,22 @@ export function createApp({dbPath,model=true,fast=false}={}) {
   app.delete('/api/cart',auth,api('clear_cart'));
   app.post('/api/orders/preview',auth,api('preview_order'));
   app.post('/api/orders',auth,api('place_order'));
-  app.get('/api/orders',auth,(req,res)=>res.json({orders:c.history(req.uid)}));
+  app.get('/api/orders',auth,asyncRoute(async(req,res)=>res.json({orders:await c.history(req.uid)})));
   app.get('/api/orders/:id',auth,api('track_order',req=>({order_id:req.params.id})));
   app.post('/api/orders/:id/cancel',auth,api('cancel_order',req=>({order_id:req.params.id})));
-  app.get('/api/orders/:id/events',auth,(req,res)=>{
-    c.track(req.uid,req.params.id);
+  app.get('/api/orders/:id/events',auth,asyncRoute(async(req,res)=>{
+    await c.track(req.uid,req.params.id);
     res.set({'Content-Type':'text/event-stream','Cache-Control':'no-cache','Connection':'keep-alive','X-Accel-Buffering':'no'});
     let last='';
-    const tick=()=>{
-      const order=c.track(req.uid,req.params.id);
+    const tick=async()=>{
+      const order=await c.track(req.uid,req.params.id);
+      if (res.destroyed || res.writableEnded) return;
       if (order.status!==last) { res.write('data: '+JSON.stringify(order)+'\n\n'); last=order.status; }
       if (['DELIVERED','CANCELLED'].includes(last)) { clearInterval(timer); res.end(); }
     };
-    const timer=setInterval(tick,1000);
-    tick(); req.on('close',()=>clearInterval(timer));
-  });
+    const timer=setInterval(()=>tick().catch(()=>{clearInterval(timer);res.end();}),1000);
+    await tick(); res.on('close',()=>clearInterval(timer));
+  }));
   app.post('/mcp',auth,asyncRoute(async(req,res)=>{
     const server=makeMcp(c,req.uid);
     const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined});
@@ -123,12 +124,13 @@ export function createApp({dbPath,model=true,fast=false}={}) {
     await transport.handleRequest(req,res,req.body);
   }));
   app.all('/mcp',auth,(_req,res)=>res.status(405).json({error:'METHOD',message:'Use POST for stateless MCP.'}));
-  const busy=new Set();
   app.post('/api/chat',auth,asyncRoute(async(req,res)=>{
     const message=req.body?.message;
     if (typeof message!=='string' || !message.trim() || message.length>3000) throw new Fault('INPUT','Enter a message of up to 3000 characters.');
-    if (busy.has(req.uid)) throw new Fault('BUSY','Wait for the previous reply.',409);
-    busy.add(req.uid);
+    const owner=id(), now=Date.now();
+    const lock=await db.prepare('INSERT INTO chat_locks(user_id,owner,expires) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET owner=excluded.owner,expires=excluded.expires WHERE chat_locks.expires<? RETURNING owner')
+      .get(req.uid,owner,now+180000,now);
+    if (!lock || lock.owner!==owner) throw new Fault('BUSY','Wait for the previous reply.',409);
     res.set({'Content-Type':'text/event-stream','Cache-Control':'no-cache','X-Accel-Buffering':'no'});
     const send=(event,data)=>res.write('event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n');
     let reply;
@@ -142,8 +144,13 @@ export function createApp({dbPath,model=true,fast=false}={}) {
         if (!fast) await new Promise(r=>setTimeout(r,12));
       }
       send('reply',reply || result);
-    } finally { busy.delete(req.uid); res.end(); }
+    } finally {
+      await db.prepare('DELETE FROM chat_locks WHERE user_id=? AND owner=?').run(req.uid,owner);
+      res.end();
+    }
   }));
+  const homePage=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+  app.get('/',(_req,res)=>res.type('html').send(homePage));
   app.use(express.static(resolve(root,'public')));
   app.use((err,_req,res,_next)=>{
     if (res.headersSent) return res.end();
@@ -153,8 +160,9 @@ export function createApp({dbPath,model=true,fast=false}={}) {
   });
   return {app,db,commerce:c};
 }
-import * as dbHelpers from './db.js';
+// Vercel serves the exported Express application as a Node.js function.
+export default process.env.VERCEL ? (await createApp()).app : undefined;
 if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
-  const {app}=createApp();
+  const {app}=await createApp();
   app.listen(Number(process.env.PORT || 3000),'0.0.0.0',()=>console.log('Twiggy Genie listening on port '+(process.env.PORT || 3000)));
 }

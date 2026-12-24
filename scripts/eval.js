@@ -7,7 +7,7 @@ import { dishAllergens } from '../src/commerce.js';
 
 const intents=JSON.parse(readFileSync(resolve(root,'data/intents.json')));
 const dishes=new Map(JSON.parse(readFileSync(resolve(root,'data/dishes.json'))).map(d=>[d.id,d]));
-const {app,db}=createApp({dbPath:':memory:',model:false,fast:true});
+const {app,db}=await createApp({dbPath:':memory:',model:false,fast:true});
 const server=createServer(app);
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port;
@@ -77,5 +77,5 @@ try {
   console.log(JSON.stringify({...report,rows:rows.filter(r=>!r.success)},null,2));
   if(success!==total) process.exitCode=1;
 } finally {
-  await new Promise(r=>server.close(r)); db.close();
+  await new Promise(r=>server.close(r)); await db.close();
 }

@@ -1,5 +1,8 @@
 node_modules/
 *.sqlite*
 .env
+.env.*
+!.env.example
+.vercel/
 /eval-results.json
 .DS_Store
