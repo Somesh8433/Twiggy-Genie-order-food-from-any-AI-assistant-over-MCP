@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+**Live app:** [Open Twiggy Genie on Vercel](https://twiggy-genie-order-food-from-any-ai.vercel.app)
+
 Food ordering through a web chat or any Streamable HTTP MCP client. The commerce service owns the catalogue, user profiles, carts, confirmations and simulated orders.
 
 ## Run locally
