@@ -2,10 +2,24 @@ import express from 'express';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { openDb, root, id, hash } from './db.js';
+import { readFileSync } from 'node:fs';
+import { openDb, id, hash } from './db.js';
 import { Commerce, Fault } from './commerce.js';
 import { makeMcp, definitions } from './mcp.js';
 import { chat } from './agent.js';
+
+// Keep the web assets in the function bundle on serverless hosts.
+const webAssets = new Map([
+  ['/', ['text/html', readFileSync(new URL('./web/index.html', import.meta.url))]],
+  ['/index.html', ['text/html', readFileSync(new URL('./web/index.html', import.meta.url))]],
+  ['/app.js', ['text/javascript', readFileSync(new URL('./web/app.js', import.meta.url))]],
+  ['/style.css', ['text/css', readFileSync(new URL('./web/style.css', import.meta.url))]]
+]);
+function serveWeb(req,res,next) {
+  const asset=webAssets.get(req.path);
+  if (!asset || !['GET','HEAD'].includes(req.method)) return next();
+  return res.type(asset[0]).send(asset[1]);
+}
 
 const cookieToken=req=>req.headers.cookie?.split(';').map(x=>x.trim()).find(x=>x.startsWith('twiggy_session='))?.slice(15);
 const bearer=req=>/^Bearer (.+)$/i.exec(req.headers.authorization || '')?.[1];
@@ -148,7 +162,7 @@ export async function createApp({dbPath,model=true,fast=false}={}) {
       res.end();
     }
   }));
-  app.use(express.static(resolve(root,'public')));
+  app.use(serveWeb);
   app.use((err,_req,res,_next)=>{
     if (res.headersSent) return res.end();
     if (err instanceof Fault) return res.status(err.status).json({error:err.code,message:err.message});
@@ -162,6 +176,7 @@ function createVercelApp() {
   const gateway=express();
   let application;
   gateway.disable('x-powered-by');
+  gateway.use(serveWeb);
   gateway.use(async(req,res,next)=>{
     try {
       if (!application) application=createApp().then(result=>result.app).catch(error=>{
