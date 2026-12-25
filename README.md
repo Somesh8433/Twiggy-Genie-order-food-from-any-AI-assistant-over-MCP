@@ -88,7 +88,7 @@ An early run failed on menus containing spice level 0 because the MCP output sch
 ### Vercel
 
 1. Import this GitHub repository into Vercel. Use the repository root and the Express preset. Select Node.js 22.
-2. In the Vercel Marketplace, connect a Neon Postgres database to the project. Set DATABASE_URL to its pooled connection string if the integration does not add it automatically. POSTGRES_URL is also supported.
+2. In the Vercel Marketplace, connect a Neon Postgres database to the project. The app accepts DATABASE_URL, POSTGRES_URL or DATABASE_POSTGRES_URL. Set DATABASE_URL to the pooled connection string if the integration does not add one of these.
 3. Add the database variable to each environment you intend to deploy. Separate preview and production databases are recommended.
 4. Deploy. The first invocation creates the tables and seeds the catalogue. Open /health, then visit / to try Genie. The MCP endpoint is /mcp.
 

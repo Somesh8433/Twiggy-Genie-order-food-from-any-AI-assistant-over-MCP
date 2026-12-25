@@ -106,7 +106,7 @@ class Store {
 export const transaction = (db, fn) => db.transaction(fn);
 
 export async function openDb(path = process.env.TWIGGY_DB || resolve(root, 'var/twiggy.sqlite')) {
-  const url = path === ':memory:' ? undefined : (process.env.DATABASE_URL || process.env.POSTGRES_URL);
+  const url = path === ':memory:' ? undefined : (process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_POSTGRES_URL);
   if (process.env.VERCEL && !url && path !== ':memory:') {
     const error=new Error('Set DATABASE_URL to a Postgres connection string in Vercel project settings, then redeploy.');
     error.code='DATABASE_NOT_CONFIGURED';
